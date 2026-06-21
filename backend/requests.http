@@ -1,0 +1,136 @@
+### REST Client Testing File for Backend APIs
+### Install "REST Client" extension in VS Code to use this file.
+
+@baseUrl = http://localhost:3000/api
+
+### 1. Authentication
+# ---------------------------------------------------------
+# Login to get a token. Replace the placeholder hash in the DB
+# or just assume a mock login for this test if bypass is configured.
+# You need to grab the "token" from the response and set it in the variable below.
+# ---------------------------------------------------------
+
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "username": "user_1",
+    "password": "password"
+}
+
+###
+@token = {{login.response.body.token}}
+
+# ---------------------------------------------------------
+# 2. Disasters API
+# ---------------------------------------------------------
+
+### Get all disasters (Role: Admin, Volunteer, Viewer)
+GET {{baseUrl}}/disasters
+Authorization: Bearer {{token}}
+
+### Create a disaster (Role: Admin) -> Tests Validation & Audit
+POST {{baseUrl}}/disasters
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "name": "API Test Disaster",
+    "type": "Earthquake",
+    "location": "Test City",
+    "severity": "High",
+    "start_date": "2026-07-01",
+    "is_active": true
+}
+
+### Update a disaster (Role: Admin)
+PUT {{baseUrl}}/disasters/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "severity": "Critical"
+}
+
+
+# ---------------------------------------------------------
+# 3. Requests API
+# ---------------------------------------------------------
+
+### Create a Request (Any authenticated user) -> Tests Validation
+POST {{baseUrl}}/requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "victim_id": 1,
+    "disaster_id": 1,
+    "items": [
+        { "resource_id": 1, "quantity_requested": 10 },
+        { "resource_id": 2, "quantity_requested": 5 }
+    ]
+}
+
+### Get Pending Requests (Admin)
+GET {{baseUrl}}/requests/pending
+Authorization: Bearer {{token}}
+
+
+# ---------------------------------------------------------
+# 4. Allocation API (Tests stored procedure trigger)
+# ---------------------------------------------------------
+
+### Allocate Resource (Admin) -> Tests Transaction & ACID properties
+POST {{baseUrl}}/allocation
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "request_id": 1,
+    "volunteer_id": 1
+}
+
+
+# ---------------------------------------------------------
+# 5. Volunteers API
+# ---------------------------------------------------------
+
+### Get all volunteers (Admin, Volunteer)
+GET {{baseUrl}}/volunteers
+Authorization: Bearer {{token}}
+
+### Update volunteer status -> Tests Validation (Invalid status)
+PUT {{baseUrl}}/volunteers/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "status": "InvalidStatus_Test"
+}
+
+### Update volunteer status -> Tests Success & Audit
+PUT {{baseUrl}}/volunteers/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "status": "Busy"
+}
+
+
+# ---------------------------------------------------------
+# 6. Analytics & Reporting
+# ---------------------------------------------------------
+
+### Get Main Dashboard (Admin, Viewer)
+GET {{baseUrl}}/dashboard
+Authorization: Bearer {{token}}
+
+### Get Top Volunteers
+GET {{baseUrl}}/dashboard/reports/volunteers/top
+Authorization: Bearer {{token}}
+
+### Get Shortage Alerts
+GET {{baseUrl}}/dashboard/reports/resources/shortages
+Authorization: Bearer {{token}}
